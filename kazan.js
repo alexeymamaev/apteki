@@ -1,5 +1,5 @@
 // Point observations from the retail product pages. Each pair is [online RUB, on-hand packs].
-const observed = '19 декабря 2026, 13:31 МСК';
+const observed = '19 декабря 2026, 13:31–13:32 МСК';
 const stores = [
   { address: 'пр. Победы, 90а', coords: [55.765620, 49.220716], stock: {0:[499,1],1:[76,1]} },
   { address: 'ул. Ломжинская, 1а', coords: [55.767291, 49.222665], stock: {1:[76,1]} },

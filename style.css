@@ -1710,3 +1710,9 @@ a.inline, a.primary, a.outline { text-decoration: none; text-align:center; }
 a.inline { display:inline-block; color:#345d70; padding:.35rem 0; text-decoration:underline; }
 .fact { margin:.5rem 0; padding:.65rem 1rem; line-height:1.4; font-size:.87rem; }
 .sheet .fact { padding:.4rem 0; }
+
+.app a.primary, .app a.outline {
+  display:flex; align-items:center; justify-content:center;
+  padding-inline:.75rem; color:inherit;
+}
+.app a.primary { color:white; }

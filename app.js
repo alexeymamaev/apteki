@@ -471,7 +471,7 @@ function editProduct() {
         ? 'Какая упаковка?'
         : 'Товар',
     `<div class="body">${entry?.raw ? `<p class="due">В списке «${esc(entry.raw)}»</p>` : ''}${need ? '<p>Такого названия нет в подборке. Проверь написание или оставь в покупках.</p>' : options}
- ${g ? external(g.source,'Цена и наличие в «Саулык»') : ''}${search003(g ? g.name+' '+g.kind : entry?.raw || query)}<div class="pair">Количество ${stepper(draftQty)}</div>${g ? B('heart:' + g.id, I('heart') + (favs.includes(g.id) ? 'В избранном' : 'В избранное'), 'inline ' + (favs.includes(g.id) ? 'accentheart' : '')) : ''}</div>` +
+ ${g ? external(g.source,'Цена и наличие в «Саулык»') : ''}${search003(g ? g.name : entry?.raw || query)}<div class="pair">Количество ${stepper(draftQty)}</div>${g ? B('heart:' + g.id, I('heart') + (favs.includes(g.id) ? 'В избранном' : 'В избранное'), 'inline ' + (favs.includes(g.id) ? 'accentheart' : '')) : ''}</div>` +
       (need
         ? B('replace', 'Изменить название', 'primary') +
           B('keepRaw', 'Сохранить количество', 'outline')
@@ -641,7 +641,7 @@ function dialog() {
     case 'settings':
       return sheet(
         'Настройки',
-        `<div class="body">${B('addresses', I('pin') + 'Мои адреса' + I('next'), 'clickrow')}${B('favs', I('heart') + 'Избранное' + I('next'), 'clickrow')}<div class="pair"><b>Как добираться?</b>${travel()}</div>${chips()}<div class="boxnote">Аптеки · 1.1.0. Ручная подборка · ${observed}. ${external("https://www.saulyk.ru/pokupatelyam/","Условия «Саулык»")} Ваш список и адреса хранятся в этом браузере.<small id="offline-status" role="status">${offlineStatus}</small></div>${B('resetAsk', 'Удалить данные приложения', 'inline danger')}</div>${B('close', 'Готово', 'primary')}`,
+        `<div class="body">${B('addresses', I('pin') + 'Мои адреса' + I('next'), 'clickrow')}${B('favs', I('heart') + 'Избранное' + I('next'), 'clickrow')}<div class="pair"><b>Как добираться?</b>${travel()}</div>${chips()}<div class="boxnote">Аптеки · 1.1.1. Ручная подборка · ${observed}. ${external("https://www.saulyk.ru/pokupatelyam/","Условия «Саулык»")} Ваш список и адреса хранятся в этом браузере.<small id="offline-status" role="status">${offlineStatus}</small></div>${B('resetAsk', 'Удалить данные приложения', 'inline danger')}</div>${B('close', 'Готово', 'primary')}`,
       );
     case 'clear':
     case 'resetAsk':
