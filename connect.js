@@ -88,7 +88,7 @@
     if (!r.ok) {
       throw new Error(
         r.status === 401
-          ? 'Ссылка отозвана. Вставьте новую личную ссылку.'
+          ? 'Ссылка уже использована или отозвана. Выберите запасной QR или вставьте строку повторного подключения из файла доступа.'
           : 'Подключение не удалось. Повторите позже.',
       );
     }
@@ -113,12 +113,13 @@
       } catch {
         throw invalid();
       }
-      if (
-        url.origin !== root.origin ||
-        ![root.pathname, root.pathname + 'connect.html'].includes(
-          url.pathname,
-        ) || url.search || url.username || url.password
-      ) throw invalid();
+      const manual = url.protocol === 'apteki:' && url.host === 'connect' &&
+        !url.pathname;
+      const web = url.origin === root.origin &&
+        [root.pathname, root.pathname + 'connect.html'].includes(url.pathname);
+      if ((!manual && !web) || url.search || url.username || url.password) {
+        throw invalid();
+      }
       await pair(url.hash);
     },
     async api(op, value) {

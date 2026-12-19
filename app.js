@@ -131,7 +131,7 @@ function connectionButton() {
 function connect() {
   return top(returnFromConnect) + heading('Личный доступ') + body(
     description(
-      'Вставьте личную ссылку с этого Mac. Сохранённые адреса и покупки останутся на устройстве.',
+      'Вставьте строку «Повторное подключение» из личного файла или новую личную ссылку. Адреса и покупки сохранятся.',
     ) +
       '<div class="field"><input id="invite" aria-label="Личная ссылка" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>',
   ) +
@@ -176,7 +176,7 @@ function settings() {
   const ready = navigator.serviceWorker?.controller;
   return top() + heading('Настройки') + body(
     row(
-      connection ? 'Аптеки · 1.3.0' : 'Аптеки · 1.2.0 local',
+      connection ? 'Аптеки · 1.3.1' : 'Аптеки · 1.2.0 local',
       ready ? 'Оболочка доступна офлайн' : 'Подготовка офлайн-копии',
     ) +
       (connection
