@@ -1,15 +1,15 @@
 // On every shell change, bump RELEASE. User records live outside Cache Storage.
-const RELEASE = '1.1.2';
+const RELEASE = '1.3.0';
 const BASE = self.registration.scope;
 const PREFIX = 'apteki-shell:' + new URL(BASE).pathname + ':';
 const CACHE = PREFIX + RELEASE;
 const assets = [
   'index.html',
   'style.css',
-  'app.js',
+  'app.js', 'connect.js', 'upgrade.js', 'connect.html',
   'art.js',
   'storage.js',
-  'kazan.js',
+  'kazan.js', 'profile.js', 'planner-worker.js',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',
@@ -76,35 +76,22 @@ async function discardPastFallbacks() {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
-      const entries = await Promise.all(
-        assets.map(async (url) => {
-          const response = await fetch(url, {
-            cache: 'reload',
-            mode: 'same-origin',
-          });
-          if (!response.ok) throw new Error('Incomplete application shell');
-          return [url, response];
-        }),
-      );
+      const entries = [];
+      for (const url of assets) {
+        const response = await fetch(url, {cache: 'reload', mode: 'same-origin'});
+        if (!response.ok) throw new Error('Incomplete application shell');
+        entries.push([url, {bytes: await response.arrayBuffer(), headers: [...response.headers]}]);
+      }
       try {
         const cache = await caches.open(CACHE);
-        for (const [url, response] of entries)
-          await cache.put(url, response.clone());
+        for (const [url, entry] of entries) {
+          await cache.put(url, new Response(entry.bytes, {headers: entry.headers}));
+        }
         if ((await cache.keys()).length === entries.length) return;
       } catch {
-        // Try the same static resources in the fallback store.
+        // The same static shell can be retained in IndexedDB on WebKit.
       }
-      await writeFallback(
-        await Promise.all(
-          entries.map(async ([url, response]) => [
-            url,
-            {
-              bytes: await response.arrayBuffer(),
-              headers: [...response.headers],
-            },
-          ]),
-        ),
-      );
+      await writeFallback(entries);
       if (!(await readFallback(assets[0])))
         throw new Error('Offline storage unavailable');
     })(),
@@ -143,3 +130,5 @@ self.addEventListener('fetch', (event) => {
     })(),
   );
 });
+
+self.addEventListener('message',e=>{if(e.data==='apteki:activate') e.waitUntil(self.skipWaiting());});

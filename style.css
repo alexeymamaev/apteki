@@ -1733,3 +1733,15 @@ a.inline { display:inline-block; color:#345d70; padding:.35rem 0; text-decoratio
 .app .sample-nav a { min-height:44px; height:auto; padding:7px; margin:0; font-size:.89rem; line-height:1.15; }
 .sample-web { text-align:center; font-size:.85rem; }
 .sample-web a.inline { display:inline-block; width:auto; margin:0 3px; }
+
+/* Private PWA: mobile safe areas and expandable, on-demand branch details. */
+.app .welcome-add {width:100%}
+.app .where {margin:12px 0;border-radius:16px;background:white;text-align:left}
+.app .where summary {padding:13px;cursor:pointer;font-weight:550;overflow-wrap:anywhere}
+.app .where .record {margin:0 10px;border-top:1px solid var(--stroke);border-radius:0}
+.app .record .ex {margin-top:8px}
+.app .routecard + .routecard,.app .body > .record + .record {margin-top:10px}
+.app .body > .outline + .outline {margin-top:8px}
+.app .screen {padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.app .body {scroll-padding-bottom:16px}
+.app .network-note {margin-top:12px}
