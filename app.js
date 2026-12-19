@@ -601,9 +601,9 @@ const gathered = () =>
 const remaining = () => cart.map(row=>({...row,qty:row.qty-gathered().filter(i=>i.id===row.id).reduce((sum,i)=>sum+i.qty,0)})).filter(row=>row.qty>0);
 function recap() {
   const left = remaining(),
-    n = cart.length-left.length;
+    n = gathered().reduce((sum,item)=>sum+item.qty,0);
   return (
-    title(`Куплено ${n} из ${cart.length}`) +
+    title(`Куплено ${n} из ${pkg(totalQty())}`) +
     `<div class="body"><div class="routecard sage"><small>За отмеченные покупки</small><div class="totals"><b>${money(total(gathered()))}</b>${I('tick')}</div></div>${left.length ? '<h3>Останется в покупках</h3><div class="listbox">' + left.map((e) => `<div class="record"><b>${esc(thing(e).name)} · × ${e.qty}</b></div>`).join('') + '</div>' : '<p>Всё из списка куплено.</p>'}</div><div class="low">${n ? B('finish', 'Завершить покупки', 'primary') : B('current', 'Вернуться к маршруту', 'primary')}${B('visit:' + visit, 'Проверить отметки', 'inline')}</div>`
   );
 }
