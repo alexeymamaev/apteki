@@ -1,5 +1,5 @@
 // On every shell change, bump RELEASE. User records live outside Cache Storage.
-const RELEASE = '1.1.1';
+const RELEASE = '1.1.2';
 const BASE = self.registration.scope;
 const PREFIX = 'apteki-shell:' + new URL(BASE).pathname + ':';
 const CACHE = PREFIX + RELEASE;

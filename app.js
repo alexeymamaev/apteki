@@ -361,9 +361,36 @@ function fact(item) {
   const g=goods[item.id];
   return `<p class="fact">${esc(g.name)} · ${esc(g.kind)}<br>${pkg(item.qty)} × ${money(item.price)} = ${money(item.cost)}<br>В наличии по срезу: ${pkg(item.stock)} · ${observed}<br>${external(g.source,'Проверить в «Саулык»')}</p>`;
 }
+let samplePatches = 1;
 function sample() {
-  const opt=offersFor(here,[{id:0,qty:1},{id:1,qty:1}],2)[0];
-  return sheet('Пример по Казани',`<div class="body"><p>От ТЦ «Южный» · ${km(opt.distance)} по прямой</p><h3>Саулык · ${opt.stops[0].address}</h3>${opt.stops[0].items.map(fact).join('')}<div class="totals"><span>Две упаковки</span><b>${money(opt.sum)}</b></div><p class="due">Цены сайта для заказа. На кассе цена и остаток могут отличаться.</p>${external(navigation(opt,here,true).web,'Пеший маршрут в Яндекс Картах','outline')}</div>${B('close','На главную','primary')}`);
+  const rows = [{ id: 0, qty: 1 }, { id: 1, qty: samplePatches }];
+  const route = offersFor(here, rows, 2)[0];
+  const walkLinks = navigation(route, here, true);
+  const carLinks = navigation(route, here, false);
+  const controls = [1, 2].map(qty =>
+    B('sampleQty:' + qty, qty === 1 ? '1 пластырь' : '2 пластыря', qty === samplePatches ? 'chosen' : '')
+      .replace('<button ', '<button aria-pressed="' + (qty === samplePatches) + '" ')
+  ).join('');
+  const stops = route.stops.map((stop, i) => `
+    <section class="sample-stop">
+      <span class="seq">${i + 1}</span>
+      <div><b>${stop.address}</b><small>${stop.items.map(item =>
+        esc(goods[item.id].name) + ' × ' + item.qty
+      ).join(' · ')}</small><details><summary>Цены и источники</summary>
+      ${stop.items.map(fact).join('')}</details></div>
+      <b>${money(total(stop.items))}</b>
+    </section>`).join('');
+  return sheet('Пример по Казани', `
+    <div class="sample-panel body">
+      <p>Бинт Peha-haft и перцовый пластырь</p>
+      <div class="chips sample-picker" role="group" aria-label="Количество пластырей">${controls}</div>
+      <div class="sample-result" aria-live="polite"><b>${pharms(route.stops.length)}</b><strong>${money(route.sum)}</strong></div>
+      <p class="sample-start">От ТЦ «Южный» · ${km(route.distance)} по прямой</p>
+      <div class="sample-stops">${stops}</div>
+      <div class="sample-nav">${external(walkLinks.native,'Пешком в Картах','outline')}${external(carLinks.native,'На машине в Навигаторе','outline')}</div>
+      <div class="sample-web">В браузере: ${external(walkLinks.web,'Пешком')} · ${external(carLinks.web,'На машине')}</div>
+      <p class="due">Срез «Саулык» · ${observed}. Цены сайта для заказа. Остатки и цены на кассе могут измениться.</p>
+    </div>${B('close','На главную','primary')}`);
 }
 function home() {
   const p = get(chosen);
@@ -641,7 +668,7 @@ function dialog() {
     case 'settings':
       return sheet(
         'Настройки',
-        `<div class="body">${B('addresses', I('pin') + 'Мои адреса' + I('next'), 'clickrow')}${B('favs', I('heart') + 'Избранное' + I('next'), 'clickrow')}<div class="pair"><b>Как добираться?</b>${travel()}</div>${chips()}<div class="boxnote">Аптеки · 1.1.1. Ручная подборка · ${observed}. ${external("https://www.saulyk.ru/pokupatelyam/","Условия «Саулык»")} Ваш список и адреса хранятся в этом браузере.<small id="offline-status" role="status">${offlineStatus}</small></div>${B('resetAsk', 'Удалить данные приложения', 'inline danger')}</div>${B('close', 'Готово', 'primary')}`,
+        `<div class="body">${B('addresses', I('pin') + 'Мои адреса' + I('next'), 'clickrow')}${B('favs', I('heart') + 'Избранное' + I('next'), 'clickrow')}<div class="pair"><b>Как добираться?</b>${travel()}</div>${chips()}<div class="boxnote">Аптеки · 1.1.2. Ручная подборка · ${observed}. ${external("https://www.saulyk.ru/pokupatelyam/","Условия «Саулык»")} Ваш список и адреса хранятся в этом браузере.<small id="offline-status" role="status">${offlineStatus}</small></div>${B('resetAsk', 'Удалить данные приложения', 'inline danger')}</div>${B('close', 'Готово', 'primary')}`,
       );
     case 'clear':
     case 'resetAsk':
@@ -737,6 +764,12 @@ function step(token) {
     prev = view,
     prior = overlay;
   let focus = '';
+  if (a === 'sample' || (prior === 'sample' && (a === 'sampleQty' || a === 'close'))) {
+    samplePatches = a === 'sampleQty' && id === 2 ? 2 : 1;
+    overlay = a === 'close' ? '' : 'sample';
+    render(true);
+    return;
+  }
   switch (a) {
     case 'home':
     case 'cart':
@@ -751,7 +784,6 @@ function step(token) {
     case 'close':
       overlay = '';
       break;
-    case 'sample':
     case 'resetAsk':
     case 'clear':
     case 'settings':
