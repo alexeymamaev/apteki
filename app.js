@@ -176,7 +176,7 @@ function settings() {
   const ready = navigator.serviceWorker?.controller;
   return top() + heading('Настройки') + body(
     row(
-      connection ? 'Аптеки · 1.3.2' : 'Аптеки · 1.3.2 local',
+      connection ? 'Аптеки · 1.3.3' : 'Аптеки · 1.3.3 local',
       ready ? 'Оболочка доступна офлайн' : 'Подготовка офлайн-копии',
     ) +
       (connection
@@ -466,48 +466,83 @@ function purchaseButton(stopIndex, itemIndex, done) {
     '" aria-pressed="' + checked + '">' +
     (checked ? '✓ Куплено' : 'Отметить покупку') + '</button>';
 }
+// Project the saved coordinates locally; each segment represents a straight line.
+function routeDiagram(result) {
+  const points = [result.place.coords, ...result.stops.map((stop) => stop.coords)];
+  const cos = Math.cos(points[0][0] * Math.PI / 180);
+  const xs = points.map((p) => (p[1] - points[0][1]) * cos);
+  const ys = points.map((p) => points[0][0] - p[0]);
+  const width = 320, height = Math.max(140, 32 * Math.ceil(points.length / 8));
+  const left = Math.min(...xs), top = Math.min(...ys);
+  const dx = Math.max(...xs) - left, dy = Math.max(...ys) - top;
+  const scale = Math.min((width - 44) / (dx || 1e-10), (height - 38) / (dy || 1e-10));
+  const path = points.map((_, i) => [
+    Math.round(width / 2 + (xs[i] - left - dx / 2) * scale),
+    Math.round(height / 2 + (ys[i] - top - dy / 2) * scale),
+  ]);
+  const labels = [];
+  const markers = path.map(([x, y], i) => {
+    // Keep nearby labels legible while their leader lines retain the precise locations.
+    let bx = x, by = y;
+    const free = (a, b) => labels.every(([u, v]) => Math.hypot(a - u, b - v) >= 26);
+    if (!free(x, y)) {
+      let nearest = Infinity;
+      for (let b = 14; b <= height - 14; b += 14) {
+        for (let a = 14; a <= width - 14; a += 14) {
+          const d = Math.hypot(a - x, b - y);
+          if (d < nearest && free(a, b)) { bx = a; by = b; nearest = d; }
+        }
+      }
+    }
+    labels.push([bx, by]);
+    return `<g class="${i ? 'diagram-stop' : 'diagram-start'}"><line x1="${x}" y1="${y}" x2="${bx}" y2="${by}"/><circle cx="${bx}" cy="${by}" r="12"/><text x="${bx}" y="${by + 4}">${i || 'С'}</text></g>`;
+  });
+  return `<figure class="trip-diagram"><figcaption>Схема маршрута</figcaption><svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Старт и остановки по порядку"><polyline points="${path.map((p) => p.join(',')).join(' ')}"/>${markers.join('')}</svg></figure>`;
+}
 function route() {
-  const trip = s.trip;
-  if (!trip) return cart();
-  const r = trip.result, urls = links(r, s.walk);
-  return top() + heading('Маршрут') +
-    body(
-      '<div class="routecard sage"><small>Старт · ' + esc(r.place.addr) +
-        '</small><h2>' + r.stops.length + ' апт. · ' + km(r.distance) +
-        '</h2><b>' + money(r.total) + ' · ' + r.bought +
-        ' уп.</b><small>По прямой · ' +
-        esc(new Date(trip.at).toLocaleString('ru-RU')) + '</small></div>' +
-        r.stops.map((p, i) =>
-          '<section class="record"><h3>' + (i + 1) + '. ' + esc(p.name) +
-          '</h3><b>' + esc(p.address) + '</b>' +
-          p.items.map((v, j) =>
-            row(
-              v.pack.label,
-              v.qty + ' уп. × ' + money(v.price) + ' · остаток ' + v.stock +
-                ' · ' + v.date + (v.terms ? ' · ' + v.terms : ''),
-              purchaseButton(i, j, trip.done),
-            )
-          ).join('') + '</section>'
-        ).join('') +
-        r.missing.map((x) =>
-          row(x.name, 'Осталось найти ' + x.qty + ' уп. · ' + x.reason)
-        ).join('') +
-        description(
-          'При открытии карты Яндекс получит координаты старта и остановок. Названия покупок остаются на устройстве.',
-        ) +
-        '<div class="map-actions">' + button(
-          'mode',
-          s.walk ? 'Яндекс Карты · пешком' : 'Яндекс Карты · на машине',
-          'ex quiet',
-        ) +
-        '<a class="outline sky" target="_blank" rel="noreferrer noopener" href="' +
-        esc(urls.maps) +
-        '">Яндекс Карты</a><a class="outline lilac" rel="noreferrer" href="' +
-        esc(urls.navi) + '">Яндекс Навигатор · на машине</a></div>',
-    ) +
-    (trip.done.length
-      ? low(primary('finish', 'Завершить отмеченные покупки'))
-      : '');
+  if (!s.trip) return cart();
+  const r = s.trip.result, urls = links(r, s.walk);
+  const mode = (walk, label) => '<button data-act="travel:' + Number(walk) +
+    '" aria-pressed="' + (s.walk === walk) + '">' + label + '</button>';
+  const requested = r.bought + r.missing.reduce((n, item) => n + item.qty, 0);
+  const stops = r.stops.map((p, i) => {
+    const previous = i === 0 ? r.place : r.stops[i - 1];
+    const packages = p.items.reduce((n, item) => n + item.qty, 0);
+    const cents = p.items.reduce((n, item) => n + Math.round(item.price * 100) * item.qty, 0);
+    return button('visit:' + i, '<span class="seq">' + (i + 1) +
+      '</span><span class="wide"><b>' + esc(p.address) + '</b><small>' +
+      esc(p.name) + ' · ' + packages + ' уп.</small><small>' +
+      km(meters(previous.coords, p.coords)) + ' по прямой</small></span><b class="money">' +
+      money(cents / 100) + '</b>' + I('next'), 'leg');
+  });
+  const back = comparison.length ? 'results' : 'home';
+  return '<div class="top">' + B(back, I('back'), 'round', 'Назад') +
+    '<div class="trip-mode" role="group" aria-label="Способ передвижения">' +
+    mode(false, 'На машине') + mode(true, 'Пешком') + '</div></div>' +
+    body(heading('Маршрут') + '<div class="trip-summary"><b>' + r.stops.length +
+      ' апт. · ' + km(r.distance) + ' по прямой</b><small>' + r.bought + ' из ' + requested + ' уп.</small></div>' +
+      routeDiagram(r) + '<div class="legs"><div class="leg trip-origin"><span class="seq">С</span>' +
+      '<span class="wide"><small>Старт</small><b>' + esc(r.place.addr) + '</b></span></div>' +
+      stops.join('') + '</div>' + r.missing.map((x) =>
+        row(x.name, 'Осталось найти ' + x.qty + ' уп. · ' + x.reason)
+      ).join('') + '<small class="trip-note">Яндексу передаются только координаты при открытии маршрута.</small>') +
+    low('<div class="totals"><span>Итого</span><b>' + money(r.total) + '</b></div>' +
+      '<a class="primary" rel="noreferrer" data-act="navigate" href="' + esc(s.walk ? urls.maps : urls.navi) +
+      '">' + I('near') + (s.walk ? 'Открыть в Яндекс Картах' : 'Открыть в Яндекс Навигаторе') + '</a>' +
+      '<div class="trip-fallback" hidden></div>' + button('visit', I('list') + 'Список покупок', 'outline sky'));
+}
+let routeScroll = 0;
+function checklist() {
+  if (!s.trip) return cart();
+  return top('backRoute') + heading('Список покупок') +
+    body(s.trip.result.stops.map((p, i) =>
+      '<section class="record" id="trip-stop-' + i + '"><h3 tabindex="-1">' +
+      (i + 1) + '. ' + esc(p.name) + '</h3><b>' + esc(p.address) + '</b>' +
+      p.items.map((v, j) => row(v.pack.label,
+        v.qty + ' уп. × ' + money(v.price) + ' · остаток ' + v.stock +
+        ' · ' + v.date + (v.terms ? ' · ' + v.terms : ''), purchaseButton(i, j, s.trip.done))
+      ).join('') + '</section>'
+    ).join('')) + (s.trip.done.length ? low(primary('finish', 'Завершить отмеченные покупки')) : '');
 }
 function history() {
   const oldChecks = s.previousChecks?.length
@@ -554,6 +589,7 @@ const pages = {
   options,
   results,
   route,
+  checklist,
   history,
 };
 function render() {
@@ -907,17 +943,41 @@ app.addEventListener('click', async (e) => {
         go('welcome');
       }
       break;
-    case 'mode':
-      s.walk = !s.walk;
+    case 'navigate':
+      if (!s.walk) {
+        const fallback = app.querySelector('.trip-fallback');
+        fallback.innerHTML = '<a class="inline" rel="noreferrer" href="' +
+          esc(links(s.trip.result, false).maps) + '">Если Навигатор не открылся — открыть Карты</a>';
+        fallback.hidden = false;
+      }
+      break; // The link itself launches the selected application on this tap.
+    case 'visit':
+      routeScroll = app.querySelector('.body').scrollTop;
+      go('checklist');
+      if (index !== undefined) {
+        const stop = document.getElementById('trip-stop-' + i);
+        stop.scrollIntoView({ block: 'start' });
+        stop.querySelector('h3').focus({ preventScroll: true });
+      }
+      break;
+    case 'backRoute':
+      go('route');
+      app.querySelector('.body').scrollTop = routeScroll;
+      break;
+    case 'travel':
+      s.walk = Boolean(i);
       save();
       render();
       break;
     case 'check': {
+      const scroll = app.querySelector('.body').scrollTop;
       const key = i + '-' + second, d = s.trip.done;
       if (d.includes(key)) d.splice(d.indexOf(key), 1);
       else d.push(key);
       save();
       render();
+      app.querySelector('.body').scrollTop = scroll;
+      app.querySelector('[data-act="' + token + '"]').focus({ preventScroll: true });
       break;
     }
     case 'finish': {
