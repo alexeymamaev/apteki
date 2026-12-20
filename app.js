@@ -176,7 +176,7 @@ function settings() {
   const ready = navigator.serviceWorker?.controller;
   return top() + heading('Настройки') + body(
     row(
-      connection ? 'Аптеки · 1.3.1' : 'Аптеки · 1.2.0 local',
+      connection ? 'Аптеки · 1.3.2' : 'Аптеки · 1.3.2 local',
       ready ? 'Оболочка доступна офлайн' : 'Подготовка офлайн-копии',
     ) +
       (connection
@@ -197,14 +197,15 @@ function settings() {
 function addresses() {
   return top() + heading('Мои адреса') +
     body(
-      group(s.places.map((p, i) =>
-        row(
+      group(s.places.map((p, i) => {
+        const selected = p.id === s.chosen;
+        return row(
           p.name || p.addr,
           p.name ? p.addr : 'Казань',
-          button('pick:' + i, p.id === s.chosen ? 'Выбран' : 'Выбрать', 'ex') +
-            button('edit:' + i, 'Изменить', 'ex'),
-        )
-      )),
+          button('pick:' + i, selected ? 'Выбран' : 'Выбрать', selected ? 'ex sage' : 'ex') +
+            button('edit:' + i, 'Изменить', 'ex quiet'),
+        );
+      })),
     ) + low(primary('new', 'Добавить адрес'));
 }
 function edit() {
@@ -281,7 +282,7 @@ function search() {
     '<div class="field">' + I('search') +
     '<input id="query" aria-label="Название лекарства" value="' + esc(lookup) +
     '" placeholder="Название лекарства"></div>' +
-    button('submit', 'Найти') +
+    button('submit', 'Найти', 'outline sky') +
     body(
       searchGroup(
         'Совпадают с названием',
@@ -310,7 +311,7 @@ function variants() {
                 s.favs.some((f) => samePack(f.pack, { id: selectedId, label }))
                   ? 'В избранном'
                   : 'В избранное',
-                'ex',
+                'ex lilac',
               ),
           )
         )) +
@@ -343,7 +344,7 @@ function cart() {
               'resolve:' + i,
               r.pack ? 'Изменить' : 'Найти упаковку',
               'ex',
-            ) + button('drop:' + i, 'Удалить', 'ex') + '</div>',
+            ) + button('drop:' + i, 'Удалить', 'ex quiet') + '</div>',
         )
       )) +
         (!s.cart.length
@@ -373,7 +374,7 @@ function favorites() {
             display(r),
             r.pack ? '' : 'Уточните упаковку после добавления',
             button('useFav:' + i, 'В покупки', 'ex') +
-              button('unFav:' + i, 'Удалить', 'ex'),
+              button('unFav:' + i, 'Удалить', 'ex quiet'),
           )
         ))
         : description('Сохраняйте точные упаковки при поиске.'),
@@ -457,7 +458,13 @@ function results() {
   return top('options') +
     heading(comparison.length > 1 ? 'Сравнение адресов' : 'Вариант маршрута') +
     body(comparison.map(resultCard).join('')) +
-    low(button('options', 'Изменить радиус поиска'));
+    low(button('options', 'Изменить радиус поиска', 'outline sky'));
+}
+function purchaseButton(stopIndex, itemIndex, done) {
+  const checked = done.includes(stopIndex + '-' + itemIndex);
+  return '<button class="ex" data-act="check:' + stopIndex + ':' + itemIndex +
+    '" aria-pressed="' + checked + '">' +
+    (checked ? '✓ Куплено' : 'Отметить покупку') + '</button>';
 }
 function route() {
   const trip = s.trip;
@@ -478,13 +485,7 @@ function route() {
               v.pack.label,
               v.qty + ' уп. × ' + money(v.price) + ' · остаток ' + v.stock +
                 ' · ' + v.date + (v.terms ? ' · ' + v.terms : ''),
-              button(
-                'check:' + i + ':' + j,
-                trip.done.includes(i + '-' + j)
-                  ? '✓ Куплено'
-                  : 'Отметить покупку',
-                'ex',
-              ),
+              purchaseButton(i, j, trip.done),
             )
           ).join('') + '</section>'
         ).join('') +
@@ -494,15 +495,15 @@ function route() {
         description(
           'При открытии карты Яндекс получит координаты старта и остановок. Названия покупок остаются на устройстве.',
         ) +
-        button(
+        '<div class="map-actions">' + button(
           'mode',
           s.walk ? 'Яндекс Карты · пешком' : 'Яндекс Карты · на машине',
-          'ex',
+          'ex quiet',
         ) +
-        '<a class="outline" target="_blank" rel="noreferrer noopener" href="' +
+        '<a class="outline sky" target="_blank" rel="noreferrer noopener" href="' +
         esc(urls.maps) +
-        '">Яндекс Карты</a><a class="outline" rel="noreferrer" href="' +
-        esc(urls.navi) + '">Яндекс Навигатор · на машине</a>',
+        '">Яндекс Карты</a><a class="outline lilac" rel="noreferrer" href="' +
+        esc(urls.navi) + '">Яндекс Навигатор · на машине</a></div>',
     ) +
     (trip.done.length
       ? low(primary('finish', 'Завершить отмеченные покупки'))
@@ -556,7 +557,7 @@ const pages = {
   history,
 };
 function render() {
-  app.innerHTML = '<section class="screen">' + pages[page]() + '</section>';
+  app.innerHTML = '<section class="screen" data-page="' + page + '">' + pages[page]() + '</section>';
   if (note || busy) {
     const message = document.createElement('p');
     message.className = 'alert';
